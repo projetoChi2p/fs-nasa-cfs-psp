@@ -1,7 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,719-1, and identified as “core Flight System: Bootes”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2020 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -37,7 +37,7 @@ typedef struct PCS_FILE PCS_FILE;
 /* ----------------------------------------- */
 
 extern int       PCS_fclose(PCS_FILE *stream);
-extern char *    PCS_fgets(char *s, int n, PCS_FILE *stream);
+extern char     *PCS_fgets(char *s, int n, PCS_FILE *stream);
 extern PCS_FILE *PCS_fopen(const char *filename, const char *modes);
 extern int       PCS_fputs(const char *s, PCS_FILE *stream);
 extern int       PCS_remove(const char *filename);

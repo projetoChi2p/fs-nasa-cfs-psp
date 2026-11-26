@@ -1,6 +1,5 @@
 /************************************************************************
- * NASA Docket No. GSC-18,719-1, and identified as “core Flight System: 
- * Draco
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
  * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
@@ -15,7 +14,7 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
- **********************************************************************/
+ ************************************************************************/
 
 /*
  *
@@ -48,7 +47,7 @@
 #include "iodriver_impl.h"
 #include "vxworks_sysmon.h"
 
-void  UT_TaskDelay_Hook(void *UserObj);
+void UT_TaskDelay_Hook(void *UserObj);
 
 void Test_Init_Nominal(void);
 void Test_Entry_Nominal(void);

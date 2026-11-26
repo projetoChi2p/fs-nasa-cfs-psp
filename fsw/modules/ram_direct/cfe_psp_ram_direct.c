@@ -1,7 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,719-1, and identified as “core Flight System: Bootes”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2020 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -26,6 +26,9 @@
 #include "cfe_psp.h"
 #include "cfe_psp_module.h"
 
+/*
+** global memory
+*/
 CFE_PSP_MODULE_DECLARE_SIMPLE(ram_direct);
 
 void ram_direct_Init(uint32 PspModuleId)
@@ -33,10 +36,6 @@ void ram_direct_Init(uint32 PspModuleId)
     /* Inform the user that this module is in use */
     printf("CFE_PSP: Using DIRECT memory mapped RAM implementation\n");
 }
-
-/*
-** global memory
-*/
 
 /*----------------------------------------------------------------
  *

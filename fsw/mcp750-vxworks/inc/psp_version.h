@@ -1,7 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,719-1, and identified as “core Flight System: Bootes”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2020 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -27,22 +27,21 @@
 /*
  * Development Build Macro Definitions
  */
-#define CFE_PSP_IMPL_BUILD_NUMBER   38
-#define CFE_PSP_IMPL_BUILD_BASELINE "equuleus-rc1"
-#define CFE_PSP_BUILD_DEV_CYCLE     "equuleus-rc2" /**< @brief Development: Release name for current development cycle */
-#define CFE_PSP_BUILD_CODENAME      "Equuleus" /**< @brief: Development: Code name for the current build */
+#define CFE_PSP_IMPL_BUILD_NUMBER   1
+#define CFE_PSP_IMPL_BUILD_BASELINE "v7.0.1"
+#define CFE_PSP_BUILD_CODENAME      "Draco" /**< @brief: Development: Code name for the current build */
 
 /*
  * Version Macros, see \ref cfsversions for definitions.
  */
-#define CFE_PSP_IMPL_MAJOR_VERSION 1  /*!< @brief Major version number */
-#define CFE_PSP_IMPL_MINOR_VERSION 4  /*!< @brief Minor version number */
-#define CFE_PSP_IMPL_REVISION      0  /*!< @brief Revision version number. Value of 0 indicates a development version.*/
+#define CFE_PSP_IMPL_MAJOR_VERSION 7
+#define CFE_PSP_IMPL_MINOR_VERSION 0
+#define CFE_PSP_IMPL_REVISION      2
 
 /**
  * @brief Last official release.
  */
-#define CFE_PSP_LAST_OFFICIAL "v1.4.0"
+#define CFE_PSP_LAST_OFFICIAL "v7.0.1"
 
 /*!
  * @brief Mission revision.
@@ -64,13 +63,13 @@
  *  @details Baseline git tag + Number of commits since baseline. @n
  *  See @ref cfsversions for format differences between development and release versions.
  */
-#define CFE_PSP_IMPL_VERSION CFE_PSP_IMPL_BUILD_BASELINE "+dev" CFE_PSP_IMPL_STR(CFE_PSP_IMPL_BUILD_NUMBER)
+#define CFE_PSP_IMPL_VERSION CFE_PSP_IMPL_BUILD_BASELINE "-rc" CFE_PSP_IMPL_STR(CFE_PSP_IMPL_BUILD_NUMBER) "-oss"
 
 /**
  * @brief Max Version String length.
- * 
+ *
  * Maximum length that a tblCRCTool version string can be.
- * 
+ *
  */
 #define CFE_PSP_CFG_MAX_VERSION_STR_LEN 256
 

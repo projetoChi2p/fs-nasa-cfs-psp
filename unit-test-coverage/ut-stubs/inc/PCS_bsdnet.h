@@ -1,7 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,719-1, and identified as “core Flight System: Bootes”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2020 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -23,9 +23,9 @@
 #include "PCS_basetypes.h"
 #include "PCS_rtems.h"
 
-extern int         PCS_rtems_fxp_attach(struct PCS_rtems_bsdnet_ifconfig *, int);
+extern int         PCS_rtems_fxp_attach(struct PCS_rtems_bsdnet_ifconfig *cfg, int x);
 extern void        PCS_rtems_bsdnet_do_dhcp_failsafe(void);
 extern int         PCS_rtems_bsdnet_initialize_network(void);
-extern const char *PCS_rtems_status_text(PCS_rtems_status_code);
+extern const char *PCS_rtems_status_text(PCS_rtems_status_code sc);
 
 #endif

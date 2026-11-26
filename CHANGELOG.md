@@ -1,5 +1,43 @@
 # Changelog
 
+## Development Build: equuleus-rc1+dev85
+- 'Fix #458, Correct minor logic bug in UT_DefaultHandler_PCS_read'
+- See: <https://github.com/nasa/PSP/pull/459>
+
+
+## Development Build: equuleus-rc1+dev77
+- 'Fix #461, set stdout to unbuffered on pc-linux'
+- See: <https://github.com/nasa/PSP/pull/462>
+
+
+## Development Build: equuleus-rc1+dev73
+- 'Fix #443, Correct minor bugs + typos in the VxWorks layer'
+- See: <https://github.com/nasa/psp/pull/444>
+
+
+## Development Build: equuleus-rc1+dev67
+- 'Fix #452, rtems sysmom overflow buffer'
+- See: <https://github.com/nasa/psp/pull/453>
+
+
+## Development Build: equuleus-rc1:dev61
+- update PCS_malloc stub PoolSize overflow
+- Add rtems_sysmon unit test
+- See <https://github.com/nasa/PSP/pull/450> and <https://github.com/nasa/PSP/pull/448>
+
+## Development Build: equuleus-rc1+dev55
+- rename parameter in CFE_PSP_MemSet handler to align with stub and actual code
+- See <https://github.com/nasa/PSP/pull/441>
+
+## Development Build: equuleus-rc1+dev49
+- buffer error in the VxWorks sysmon module
+- add coverage tests for PSP modules
+- See <https://github.com/nasa/PSP/pull/439> and <https://github.com/nasa/PSP/pull/436>
+
+## Development Build: equuleus-rc1+dev42
+- Adds node20 compatible github actions
+- See <https://github.com/nasa/PSP/pull/430>
+
 ## Development Build: equuleus-rc1+dev38
 - updating PSP to use new versioning system
 - conditional module inclusion

@@ -1,5 +1,5 @@
 /************************************************************************
- * NASA Docket No. GSC-18,719-1, and identified as “core Flight System: Bootes”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
  * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
@@ -26,8 +26,8 @@
 /* ----------------------------------------- */
 /* mappings for declarations in spyLibP.h */
 /* ----------------------------------------- */
-#define spyReportCommon    PCS_spyReportCommon
-#define spyClkStartCommon  PCS_spyClkStartCommon
-#define spyClkStopCommon   PCS_spyClkStopCommon
+#define spyReportCommon   PCS_spyReportCommon
+#define spyClkStartCommon PCS_spyClkStartCommon
+#define spyClkStopCommon  PCS_spyClkStopCommon
 
 #endif

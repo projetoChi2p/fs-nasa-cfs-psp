@@ -45,6 +45,8 @@
 
 #include <os-shared-globaldefs.h>
 
+#include "pspconfig.h"
+
 #include "app_helpers.h"
 
 // PSP needs to call the CFE entry point
@@ -66,7 +68,6 @@ void CFE_PSP_Panic(int32 ErrorCode)
     OS_ApplicationExit(ErrorCode);
 }
 
-// OSAL:main() invokes PSP:OS_Application_Startup() inside a FreeRTOS task
 void OS_Application_Startup(void)
 {
     int32     Status;
@@ -93,7 +94,7 @@ void OS_Application_Startup(void)
     */
     CFE_PSP_SetupReservedMemoryMap();
 
-    #ifdef OS_FILESYSTEM_NON_VOLATILE_IS_FATFS
+    #if defined(OS_FILESYSTEM_NON_VOLATILE_IS_FATFS)
 
     Status = OS_FileSysAddFixedMap(&fs_id, "0:/cf", "/cf");
     if (Status != OS_SUCCESS)
@@ -172,8 +173,8 @@ void OS_Application_Startup(void)
     }
 
     /* Read the Reset Status Register.
-     * After a reset occurs, the register should be read and 
-     * then zero written to allow the next reset event to be 
+     * After a reset occurs, the register should be read and
+     * then zero written to allow the next reset event to be
      * correctly captured.
      */
     /* TODO We shall distinguish between a warm-reset triggered

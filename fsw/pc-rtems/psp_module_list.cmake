@@ -8,6 +8,6 @@
 soft_timebase
 timebase_posix_clock
 eeprom_notimpl
-ram_direct
 port_notimpl
 iodriver
+endian_api

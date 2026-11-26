@@ -12,12 +12,11 @@
 
 #include "os-shared-globaldefs.h" // for OS_DebugPrintf()
 
-#include "target_config.h"
-#include "cfe_mission_cfg.h"
-#include "cfe_platform_cfg.h"
-
 // target_config.h provides GLOBAL_CONFIGDATA object for CFE runtime settings
-#include <target_config.h>
+#include "target_config.h"
+
+// pspconfig.h is generated from the mission's <target>_pspconfig.cmake
+#include "pspconfig.h"
 
 
 // memory regions
@@ -28,7 +27,10 @@
 #define CFE_PSP_RAM_DISK_NUM_SECTORS (GLOBAL_CONFIGDATA.CfeConfig->RamDiskTotalSectors)
 
 // gross size of psp memory to be allocated
-//#define CFE_PSP_RESERVED_MEMORY_SIZE (156 * 1024)
+#ifndef PSP_CONFIG_RESERVED_MEMORY_SIZE
+#error "PSP_CONFIG_RESERVED_MEMORY_SIZE is not set: define it in the mission's <target>_pspconfig.cmake"
+#endif
+#define CFE_PSP_RESERVED_MEMORY_SIZE (PSP_CONFIG_RESERVED_MEMORY_SIZE)
 
 // memory record type sizes
 #define CFE_PSP_BOOT_RECORD_SIZE (sizeof(CFE_PSP_ReservedMemoryBootRecord_t))

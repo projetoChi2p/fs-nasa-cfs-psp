@@ -1,7 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,719-1, and identified as “core Flight System: Bootes”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2020 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -53,7 +53,7 @@ S
 /*
  * A set of asynchronous signals which will be masked during other signal processing
  */
-sigset_t CFE_PSP_AsyncMask;
+static sigset_t CFE_PSP_AsyncMask;
 
 /***************************************************************************
  **                        FUNCTIONS DEFINITIONS
@@ -98,7 +98,7 @@ void CFE_PSP_ExceptionSigHandler(int signo, siginfo_t *si, void *ctxt)
         NumAddrs             = backtrace(Buffer->context_info.bt_addrs, CFE_PSP_MAX_EXCEPTION_BACKTRACE_SIZE);
         Buffer->context_size = offsetof(CFE_PSP_Exception_ContextDataEntry_t, bt_addrs[NumAddrs]);
         /* pthread_self() is signal-safe per POSIX.1-2013 */
-        Buffer->sys_task_id = pthread_self();
+        Buffer->sys_task_id  = pthread_self();
         CFE_PSP_Exception_WriteComplete();
     }
 
@@ -206,7 +206,8 @@ void CFE_PSP_AttachExceptions(void)
      * by calling it once we ensure that it is loaded and therefore
      * it is safe to use in a signal handler.
      */
-    backtrace(Addr, 1);
+    int bt_retvalue = backtrace(Addr, 1);
+    OS_printf("Number of addresses returned by backtrace = %d\n", bt_retvalue);
 
     OS_printf("CFE_PSP: %s called\n", __func__);
 
@@ -302,7 +303,10 @@ int32 CFE_PSP_ExceptionGetSummary_Impl(const CFE_PSP_Exception_LogData_t *Buffer
             default:
                 ComputedReason = "Unknown SIGFPE";
         }
-        (void)snprintf(ReasonBuf, ReasonSize, "%s at ip 0x%lx", ComputedReason,
+        (void)snprintf(ReasonBuf,
+                       ReasonSize,
+                       "%s at ip 0x%lx",
+                       ComputedReason,
                        (unsigned long)Buffer->context_info.si.si_addr);
     }
     else if (Buffer->context_info.si.si_signo == SIGINT)

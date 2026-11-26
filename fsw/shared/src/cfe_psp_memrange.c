@@ -1,7 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,719-1, and identified as “core Flight System: Bootes”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2020 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -15,18 +15,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  ************************************************************************/
-
-/*
-** File   :	cfe_psp_memrange.c
-**
-** Author :	Alan Cudmore
-**
-** Purpose:
-**		   This file contains the memory range functions for the cFE Platform Support Package.
-**       The memory range is a table of valid memory address ranges maintained by the cFE.
-**
-**
-*/
 
 /*
 ** Include section
@@ -44,7 +32,7 @@
 int32 CFE_PSP_MemValidateRange(cpuaddr Address, size_t Size, uint32 MemoryType)
 {
     cpuaddr             StartAddressToTest = Address;
-    cpuaddr             EndAddressToTest   = Address + Size - 1;
+    cpuaddr             EndAddressToTest   = Address + Size;
     cpuaddr             StartAddressInTable;
     cpuaddr             EndAddressInTable;
     uint32              TypeInTable;
@@ -74,13 +62,13 @@ int32 CFE_PSP_MemValidateRange(cpuaddr Address, size_t Size, uint32 MemoryType)
         if (SysMemPtr->MemoryType != CFE_PSP_MEM_INVALID)
         {
             StartAddressInTable = SysMemPtr->StartAddr;
-            EndAddressInTable   = SysMemPtr->StartAddr + SysMemPtr->Size - 1;
+            EndAddressInTable   = SysMemPtr->StartAddr + SysMemPtr->Size;
             TypeInTable         = SysMemPtr->MemoryType;
 
             /*
             ** Step 1: Get the Address to Fit within the range
             */
-            if ((StartAddressToTest >= StartAddressInTable) && (StartAddressToTest <= EndAddressInTable))
+            if ((StartAddressToTest >= StartAddressInTable) && (StartAddressToTest < EndAddressInTable))
             {
                 /*
                 ** Step 2: Does the End Address Fit within the Range?
@@ -150,8 +138,12 @@ uint32 CFE_PSP_MemRanges(void)
  * See description in header file for argument/return detail
  *
  *-----------------------------------------------------------------*/
-int32 CFE_PSP_MemRangeSet(uint32 RangeNum, uint32 MemoryType, cpuaddr StartAddr, size_t Size, size_t WordSize,
-                          uint32 Attributes)
+int32 CFE_PSP_MemRangeSet(uint32  RangeNum,
+                          uint32  MemoryType,
+                          cpuaddr StartAddr,
+                          size_t  Size,
+                          size_t  WordSize,
+                          uint32  Attributes)
 {
     CFE_PSP_MemTable_t *SysMemPtr;
 
@@ -165,14 +157,14 @@ int32 CFE_PSP_MemRangeSet(uint32 RangeNum, uint32 MemoryType, cpuaddr StartAddr,
         return CFE_PSP_INVALID_MEM_TYPE;
     }
 
-    if ((WordSize != CFE_PSP_MEM_SIZE_BYTE) && (WordSize != CFE_PSP_MEM_SIZE_WORD) &&
-        (WordSize != CFE_PSP_MEM_SIZE_DWORD))
+    if ((WordSize != CFE_PSP_MEM_SIZE_BYTE) && (WordSize != CFE_PSP_MEM_SIZE_WORD)
+        && (WordSize != CFE_PSP_MEM_SIZE_DWORD))
     {
         return CFE_PSP_INVALID_MEM_WORDSIZE;
     }
 
-    if ((Attributes != CFE_PSP_MEM_ATTR_READ) && (Attributes != CFE_PSP_MEM_ATTR_WRITE) &&
-        (Attributes != CFE_PSP_MEM_ATTR_READWRITE))
+    if ((Attributes != CFE_PSP_MEM_ATTR_READ) && (Attributes != CFE_PSP_MEM_ATTR_WRITE)
+        && (Attributes != CFE_PSP_MEM_ATTR_READWRITE))
     {
         return CFE_PSP_INVALID_MEM_ATTR;
     }
@@ -197,8 +189,12 @@ int32 CFE_PSP_MemRangeSet(uint32 RangeNum, uint32 MemoryType, cpuaddr StartAddr,
  * See description in header file for argument/return detail
  *
  *-----------------------------------------------------------------*/
-int32 CFE_PSP_MemRangeGet(uint32 RangeNum, uint32 *MemoryType, cpuaddr *StartAddr, size_t *Size, size_t *WordSize,
-                          uint32 *Attributes)
+int32 CFE_PSP_MemRangeGet(uint32   RangeNum,
+                          uint32  *MemoryType,
+                          cpuaddr *StartAddr,
+                          size_t  *Size,
+                          size_t  *WordSize,
+                          uint32  *Attributes)
 {
     CFE_PSP_MemTable_t *SysMemPtr;
 

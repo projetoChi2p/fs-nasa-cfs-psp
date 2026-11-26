@@ -1,7 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,719-1, and identified as “core Flight System: Bootes”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2020 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -15,18 +15,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  ************************************************************************/
-
-/*
-** File   :	cfe_psp_memutils.c
-**
-** Author :	Ezra Yeheskeli
-**
-** Purpose:
-**		   This file  contains some of the cFE Platform Support Layer.
-**        It contains the processor architecture specific calls.
-**
-**
-*/
 
 /*
 ** Include section
@@ -53,8 +41,15 @@
  *-----------------------------------------------------------------*/
 int32 CFE_PSP_MemCpy(void *dest, const void *src, uint32 n)
 {
-    memcpy(dest, src, n);
-    return CFE_PSP_SUCCESS;
+    int32 iReturnValue = CFE_PSP_ERROR;
+
+    if (dest != NULL && src != NULL)
+    {
+        memcpy(dest, src, n);
+        iReturnValue = CFE_PSP_SUCCESS;
+    }
+
+    return iReturnValue;
 }
 
 /*----------------------------------------------------------------
@@ -65,6 +60,13 @@ int32 CFE_PSP_MemCpy(void *dest, const void *src, uint32 n)
  *-----------------------------------------------------------------*/
 int32 CFE_PSP_MemSet(void *dest, uint8 value, uint32 n)
 {
-    memset(dest, (int)value, (size_t)n);
-    return CFE_PSP_SUCCESS;
+    int32 iReturnValue = CFE_PSP_ERROR;
+
+    if (dest != NULL)
+    {
+        memset(dest, value, n);
+        iReturnValue = CFE_PSP_SUCCESS;
+    }
+
+    return iReturnValue;
 }

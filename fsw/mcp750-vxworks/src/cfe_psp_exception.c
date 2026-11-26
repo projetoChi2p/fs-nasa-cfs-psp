@@ -1,7 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,719-1, and identified as “core Flight System: Bootes”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2020 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -193,8 +193,12 @@ int32 CFE_PSP_ExceptionGetSummary_Impl(const CFE_PSP_Exception_LogData_t *Buffer
         TaskName = "NULL";
     }
 
-    snprintf(ReasonBuf, ReasonSize, "Vector=0x%06X, vxWorks Task Name=%s, Task ID=0x%08X", Buffer->context_info.vector,
-             TaskName, Buffer->sys_task_id);
+    snprintf(ReasonBuf,
+             ReasonSize,
+             "Vector=0x%06X, vxWorks Task Name=%s, Task ID=0x%08X",
+             Buffer->context_info.vector,
+             TaskName,
+             Buffer->sys_task_id);
 
     return CFE_PSP_SUCCESS;
 }
