@@ -131,7 +131,7 @@ void freertos_sysmon_update_state(freertos_sysmon_cpuload_state_t *state)
         idle_percent_since_last_report = ((uint32_t)( ((uint64_t)idle_uptime_elapsed * 100) / total_elapsed ));
         current_load = FREERTOS_SYSMON_MAX_SCALE - idle_percent_since_last_report;
 
-        OS_printf("IDLE Percent: %u, Ticks Elapsed: %u, Idle Ticks: %u\n",
+        PSP_DEBUG("IDLE Percent: %u, Ticks Elapsed: %u, Idle Ticks: %u\n",
                   (unsigned int)idle_percent_since_last_report,
                   (unsigned int)total_elapsed,
                   (unsigned int)idle_uptime_elapsed);
@@ -164,6 +164,10 @@ void freertos_sysmon_Task(void *pvParameters)
         OS_TaskDelay(FREERTOS_SYSMON_SAMPLE_DELAY);
         freertos_sysmon_update_state(state);
     }
+
+    /* The task ends itself; Stop() waits for is_running to clear. */
+    state->task_id    = NULL;
+    state->is_running = false;
 
     vTaskDelete(NULL);
 }
@@ -219,9 +223,18 @@ int32_t freertos_sysmon_Stop(freertos_sysmon_cpuload_state_t* state)
     if (state->is_running)
     {
         OS_printf("CFE_PSP(FREERTOS_SYSMON): Stop Monitoring\n");
+        uint32_t waited_ms = 0;
+
+        /* Ask the task to leave its loop. It clears is_running and deletes itself,
+         * so Start() cannot create a second task while the old one is still alive.
+         * Wait at most one sample period plus a margin. */
         state->should_run = false;
-        state->is_running = false;
-        vTaskDelete(state->task_id);
+
+        while (state->is_running && waited_ms < (FREERTOS_SYSMON_SAMPLE_DELAY + 100))
+        {
+            OS_TaskDelay(10);
+            waited_ms += 10;
+        }
     }
 
     return CFE_PSP_SUCCESS;
@@ -235,7 +248,7 @@ int32_t freertos_sysmon_calc_aggregate_cpu(freertos_sysmon_cpuload_state_t *stat
     */
     *Val = state->core.avg_load;
 
-    OS_printf("CFE_PSP(freertos_sysmon): Aggregate CPU load=%08X\n", (unsigned int)*Val);
+    PSP_DEBUG("Aggregate CPU load=%08X\n", (unsigned int)*Val);
 
     return CFE_PSP_SUCCESS;
 }
@@ -254,7 +267,7 @@ int32_t freertos_sysmon_aggregate_dispatch(uint32_t CommandCode, uint16_t Subcha
     {
         case CFE_PSP_IODriver_NOOP:
         case CFE_PSP_IODriver_ANALOG_IO_NOOP:
-            OS_printf("CFE_PSP(freertos_sysmon): Noop\n");
+            PSP_DEBUG("Noop\n");
             StatusCode = CFE_PSP_SUCCESS;
             break;
         case CFE_PSP_IODriver_SET_RUNNING:
@@ -368,7 +381,7 @@ int32_t freertos_sysmon_cpu_load_dispatch(uint32_t CommandCode, uint16_t Subchan
             {
                 for (ch = Subchannel; ch < (Subchannel + RdWr->NumChannels); ++ch)
                 {
-                    RdWr->Samples[ch] = state->core.avg_load;
+                    RdWr->Samples[ch - Subchannel] = state->core.avg_load;
                 }
 
                 StatusCode = CFE_PSP_SUCCESS;
@@ -392,7 +405,7 @@ int32_t freertos_sysmon_cpu_load_dispatch(uint32_t CommandCode, uint16_t Subchan
 /**
  * \brief Main entry point for API.
  *
- * This function is called through iodriver to invoke the rtems_sysmon module.
+ * This function is called through iodriver to invoke the freertos_sysmon module.
  *
  * \par Assumptions, External Events, and Notes:
  *          None
