@@ -17,11 +17,24 @@
 #define FREERTOS_SYSMON_CPULOAD_SUBSYS     1
 #define FREERTOS_SYSMON_AGGR_CPULOAD_SUBCH 0
 #define FREERTOS_SYSMON_SAMPLE_DELAY       1000
+
+/* Used for freertos v11.03 */
+#if defined(configNUMBER_OF_CORES)
+#define FREERTOS_SYSMON_MAX_CPUS           configNUMBER_OF_CORES
+#else
 #define FREERTOS_SYSMON_MAX_CPUS           1
+#endif
+
 #define FREERTOS_SYSMON_STACK_SIZE         2048
 #define FREERTOS_SYSMON_TASK_PRIORITY     ( tskIDLE_PRIORITY + 5 )
 #define FREERTOS_SYSMON_MAX_SCALE          100
 #define FREERTOS_SYSMON_TASK_NAME          "freertos_sysmon"
+
+/* Room for all OSAL tasks plus the pure FreeRTOS ones */
+#ifndef OS_MAX_TASKS
+#define OS_MAX_TASKS                       32
+#endif
+#define FREERTOS_SYSMON_TASK_STATUS_SIZE   (OS_MAX_TASKS + 10)
 
 #ifndef UNUSED_ARGUMENT
 #define UNUSED_ARGUMENT(x) (void)(x)
@@ -33,24 +46,20 @@
  ********************************************************************/
 typedef struct freertos_sysmon_cpuload_core
 {
-    TickType_t last_run_time;
-    TickType_t idle_last_uptime;
-    CFE_PSP_IODriver_AdcCode_t avg_load;
+    uint32_t                   idle_last_uptime;  /* run time counter of this core's idle task at the last sample */
+    CFE_PSP_IODriver_AdcCode_t avg_load;          /* load of this core's idle task slot, ADC coded */
 
 } freertos_sysmon_cpuload_core_t;
 
-/* This driver was made with use in a FreeRTOS single core. In case of
- * using SMP, it would be required changes to support the multi core
- * monitoring.
-*/
 typedef struct freertos_sysmon_cpuload_state
 {
     volatile bool is_running;
     volatile bool should_run;
     TaskHandle_t  task_id;
 
-    /* Driver only supported for single core. */
-    freertos_sysmon_cpuload_core_t core;
+    uint32_t                       last_run_time;  /* total run time counter at the last sample */
+    CFE_PSP_IODriver_AdcCode_t     avg_load;       /* average of all cores, ADC coded */
+    freertos_sysmon_cpuload_core_t core[FREERTOS_SYSMON_MAX_CPUS];
 
 } freertos_sysmon_cpuload_state_t;
 
@@ -85,6 +94,8 @@ CFE_PSP_MODULE_DECLARE_IODEVICEDRIVER(freertos_sysmon);
 
 freertos_sysmon_state_t freertos_sysmon_global;
 
+static TaskStatus_t freertos_sysmon_task_status[FREERTOS_SYSMON_TASK_STATUS_SIZE];
+
 static const char *freertos_sysmon_subsystem_names[]  = {"aggregate", "per-cpu", NULL};
 static const char *freertos_sysmon_subchannel_names[] = {"cpu-load", NULL};
 
@@ -98,59 +109,94 @@ void freertos_sysmon_Init(uint32_t local_module_id)
     freertos_sysmon_global.local_module_id = local_module_id;
 }
 
+static TaskHandle_t freertos_sysmon_idle_task_handle(BaseType_t index)
+{
+#if defined(configNUMBER_OF_CORES) && (configNUMBER_OF_CORES > 1)
+    return xTaskGetIdleTaskHandleForCore(index);
+#else
+    UNUSED_ARGUMENT(index);
+    return xTaskGetIdleTaskHandle();
+#endif
+}
+
+/*
+** Mimic ADC so that "analogio" API can be used with out modification. API assumes 24 bits.
+** First calculate out of 0x1000 and then duplicate it to expand to 24 bits. Doing this prevents
+** an overflow. The load has a "real" resolution of 12 bits.
+*/
+static CFE_PSP_IODriver_AdcCode_t freertos_sysmon_load_to_adc(uint32_t load_percent)
+{
+    CFE_PSP_IODriver_AdcCode_t code;
+
+    code = (0x1000 * load_percent) / FREERTOS_SYSMON_MAX_SCALE;
+    code |= (code << 12);
+
+    return code;
+}
+
 void freertos_sysmon_update_state(freertos_sysmon_cpuload_state_t *state)
 {
-    /*
-    ** This method used to monitor the use of CPU works only for a single
-    ** core case. In case of using FreeRTOS with SMP, maybe it's better to
-    ** use uxTaskGetSystemState() to get the IDLE task info. Additional
-    ** changes in the driver maybe also required to support the use of SMP.
-    */
-    freertos_sysmon_cpuload_core_t* core = &state->core;
+    UBaseType_t                 task_count;
+    configRUN_TIME_COUNTER_TYPE total_run_time = 0;
+    uint32_t                    total_elapsed;
+    uint32_t                    load_sum = 0;
+    BaseType_t                  cpu;
+    UBaseType_t                 i;
 
-    uint32_t uptime_at_last_calc = core->last_run_time;
-    uint32_t idle_uptime_at_last_calc = core->idle_last_uptime;
-
-    uint32_t current_uptime;
-    uint32_t idle_task_uptime;
-    uint32_t idle_uptime_elapsed;
-    uint32_t total_elapsed;
-    uint32_t current_load;
-    uint32_t idle_percent_since_last_report;
-
-    taskENTER_CRITICAL();
-    idle_task_uptime = (uint32_t)xTaskGetIdleRunTimeCounter();
-    current_uptime   = (uint32_t)portGET_RUN_TIME_COUNTER_VALUE();
-    taskEXIT_CRITICAL();
-
-    idle_uptime_elapsed = idle_task_uptime - idle_uptime_at_last_calc;
-    total_elapsed       = current_uptime - uptime_at_last_calc;
-
-    if (total_elapsed > 0)
+    task_count = uxTaskGetSystemState(freertos_sysmon_task_status, FREERTOS_SYSMON_TASK_STATUS_SIZE,
+                                      &total_run_time);
+    if (task_count == 0)
     {
-        idle_percent_since_last_report = ((uint32_t)( ((uint64_t)idle_uptime_elapsed * 100) / total_elapsed ));
-        current_load = FREERTOS_SYSMON_MAX_SCALE - idle_percent_since_last_report;
+        PSP_DEBUG("Task status array too small (%u tasks)\n", (unsigned int)uxTaskGetNumberOfTasks());
+        return;
+    }
 
-        PSP_DEBUG("IDLE Percent: %u, Ticks Elapsed: %u, Idle Ticks: %u\n",
-                  (unsigned int)idle_percent_since_last_report,
+    total_elapsed = (uint32_t)total_run_time - state->last_run_time;
+
+    for (cpu = 0; cpu < (BaseType_t)FREERTOS_SYSMON_MAX_CPUS; cpu++)
+    {
+        freertos_sysmon_cpuload_core_t *core = &state->core[cpu];
+        TaskHandle_t idle_handle  = freertos_sysmon_idle_task_handle(cpu);
+        uint32_t     idle_uptime  = core->idle_last_uptime;
+        uint32_t     idle_elapsed;
+        uint32_t     idle_percent = 0;
+        uint32_t     load;
+
+        for (i = 0; i < task_count; i++)
+        {
+            if (freertos_sysmon_task_status[i].xHandle == idle_handle)
+            {
+                idle_uptime = (uint32_t)freertos_sysmon_task_status[i].ulRunTimeCounter;
+                break;
+            }
+        }
+
+        idle_elapsed = idle_uptime - core->idle_last_uptime;
+
+        if (total_elapsed > 0)
+        {
+            idle_percent = (uint32_t)(((uint64_t)idle_elapsed * 100) / total_elapsed);
+        }
+        /* The counter of an idle task that is running at the snapshot lags a little */
+        if (idle_percent > FREERTOS_SYSMON_MAX_SCALE)
+        {
+            idle_percent = FREERTOS_SYSMON_MAX_SCALE;
+        }
+        load = FREERTOS_SYSMON_MAX_SCALE - idle_percent;
+
+        PSP_DEBUG("Core %u: IDLE Percent: %u, Ticks Elapsed: %u, Idle Ticks: %u\n",
+                  (unsigned int)cpu,
+                  (unsigned int)idle_percent,
                   (unsigned int)total_elapsed,
-                  (unsigned int)idle_uptime_elapsed);
+                  (unsigned int)idle_elapsed);
 
-        /*
-        ** Mimic ADC so that "analogio" API can be used with out modification. API assumes 24 bits.
-        ** First calculate out of 0x1000 and then duplicate it to expand to 24 bits. Doing this prevents
-        ** an overflow. avg_load has a "real" resolution of 12 bits.
-        */
-        core->avg_load = (0x1000 * current_load) / FREERTOS_SYSMON_MAX_SCALE;
-        core->avg_load |= (core->avg_load << 12);
-    }
-    else
-    {
-        core->avg_load = 0;
+        core->avg_load         = freertos_sysmon_load_to_adc(load);
+        core->idle_last_uptime = idle_uptime;
+        load_sum += load;
     }
 
-    core->idle_last_uptime = idle_task_uptime;
-    core->last_run_time    = current_uptime;
+    state->avg_load      = freertos_sysmon_load_to_adc(load_sum / FREERTOS_SYSMON_MAX_CPUS);
+    state->last_run_time = (uint32_t)total_run_time;
 }
 
 void freertos_sysmon_Task(void *pvParameters)
@@ -242,11 +288,7 @@ int32_t freertos_sysmon_Stop(freertos_sysmon_cpuload_state_t* state)
 
 int32_t freertos_sysmon_calc_aggregate_cpu(freertos_sysmon_cpuload_state_t *state, CFE_PSP_IODriver_AdcCode_t *Val)
 {
-    /*
-    ** Usually this would return the avreage of load for each CPU, but
-    ** in FreeRTOS, this port is currently only supported for a single core.
-    */
-    *Val = state->core.avg_load;
+    *Val = state->avg_load;   /* average of all cores */
 
     PSP_DEBUG("Aggregate CPU load=%08X\n", (unsigned int)*Val);
 
@@ -381,7 +423,7 @@ int32_t freertos_sysmon_cpu_load_dispatch(uint32_t CommandCode, uint16_t Subchan
             {
                 for (ch = Subchannel; ch < (Subchannel + RdWr->NumChannels); ++ch)
                 {
-                    RdWr->Samples[ch - Subchannel] = state->core.avg_load;
+                    RdWr->Samples[ch - Subchannel] = state->core[ch].avg_load;
                 }
 
                 StatusCode = CFE_PSP_SUCCESS;
